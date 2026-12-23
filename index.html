@@ -1,0 +1,1219 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THE LAST TODO</title>
+
+<style>
+* { box-sizing: border-box; }
+
+:root {
+  --red: #a00000;
+  --black: #050505;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at center, #211010, #050505 70%);
+  color: #ddd;
+  font-family: "Courier New", monospace;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: .2;
+  background-image: radial-gradient(#a00000 1px, transparent 3px);
+  background-size: 65px 65px;
+  animation: noise 12s linear infinite;
+}
+
+@keyframes noise {
+  to { background-position: 200px 300px; }
+}
+
+.container {
+  position: relative;
+  z-index: 2;
+  width: min(1000px, 94%);
+  margin: 40px auto;
+  padding: 30px;
+  background: rgba(0,0,0,.92);
+  border: 1px solid #580000;
+  box-shadow: 0 0 40px #350000;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+h1 {
+  color: #a00000;
+  font-size: clamp(26px, 5vw, 44px);
+  letter-spacing: 8px;
+  text-shadow: 0 0 15px red;
+}
+
+.subtitle {
+  color: #666;
+  letter-spacing: 4px;
+  font-size: 11px;
+}
+
+.status {
+  margin-top: 15px;
+  color: #a00000;
+  font-size: 12px;
+}
+
+.panel {
+  background: rgba(10,10,10,.8);
+  border: 1px solid #350000;
+  padding: 18px;
+  margin-bottom: 18px;
+}
+
+.section-title {
+  color: #a00000;
+  letter-spacing: 3px;
+  font-size: 13px;
+  margin-bottom: 15px;
+}
+
+input, select {
+  background: #080808;
+  color: white;
+  border: 1px solid #500000;
+  padding: 12px;
+  outline: none;
+  min-width: 0;
+}
+
+input:focus, select:focus {
+  border-color: red;
+  box-shadow: 0 0 10px #650000;
+}
+
+button {
+  background: #290000;
+  color: #ddd;
+  border: 1px solid #700000;
+  padding: 11px 15px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+button:hover {
+  background: #850000;
+  box-shadow: 0 0 15px red;
+}
+
+.add-grid {
+  display: grid;
+  grid-template-columns: 1fr 120px 150px auto;
+  gap: 9px;
+}
+
+.toolbar, .filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 12px;
+}
+
+.toolbar input {
+  flex: 1;
+}
+
+.filters button.active {
+  background: #850000;
+  border-color: red;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.stat {
+  background: #100808;
+  border: 1px solid #400000;
+  text-align: center;
+  padding: 15px 5px;
+}
+
+.stat-number {
+  color: #d00000;
+  font-size: 25px;
+}
+
+.stat-label {
+  color: #777;
+  font-size: 10px;
+  margin-top: 5px;
+}
+
+.progress-track {
+  height: 9px;
+  background: #222;
+  margin-top: 12px;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #500000, red);
+  transition: width .4s;
+}
+
+.task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.task {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  background: #0b0b0b;
+  border: 1px solid #350000;
+  border-left: 4px solid #700000;
+  animation: appear .3s;
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.task.completed {
+  opacity: .45;
+  border-left-color: #555;
+}
+
+.task.completed .task-name {
+  text-decoration: line-through;
+}
+
+.task-check {
+  accent-color: red;
+  width: 18px;
+  height: 18px;
+}
+
+.task-name {
+  overflow-wrap: anywhere;
+}
+
+.task-meta {
+  color: #777;
+  font-size: 11px;
+  margin-top: 7px;
+}
+
+.priority {
+  font-size: 10px;
+  margin-right: 8px;
+  padding: 3px 7px;
+}
+
+.high { color: #ff5555; border: 1px solid #900; }
+.medium { color: #e0b35b; border: 1px solid #806020; }
+.low { color: #aaa; border: 1px solid #555; }
+
+.task-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.small-btn {
+  padding: 7px 10px;
+  font-size: 11px;
+}
+
+.delete-btn { color: #ff7777; }
+
+.empty {
+  color: #555;
+  text-align: center;
+  padding: 30px;
+  letter-spacing: 3px;
+}
+
+.footer {
+  color: #500000;
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: 3px;
+  margin-top: 30px;
+}
+
+/* ホラー演出全体 */
+#scare-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+  background: rgba(0,0,0,.15);
+}
+
+#scare-layer.active {
+  display: block;
+  animation: screenFlash .25s;
+}
+
+@keyframes screenFlash {
+  0% { background: rgba(180,0,0,.65); }
+  100% { background: rgba(0,0,0,.15); }
+}
+
+/* 顔 */
+.monster-face {
+  position: absolute;
+  width: min(350px, 70vw);
+  aspect-ratio: 1;
+  left: 50%;
+  top: 50%;
+  border-radius: 48% 48% 40% 40%;
+  background: radial-gradient(ellipse at 50% 35%, #444, #151515 60%, #000 85%);
+  border: 2px solid #580000;
+  box-shadow: 0 0 70px #a00000;
+  transform: translate(-50%, -50%) scale(.1);
+  opacity: 0;
+}
+
+#scare-layer.active .monster-face {
+  animation: faceBang .65s cubic-bezier(.1,.8,.2,1) forwards,
+             faceShake .15s .65s infinite;
+}
+
+@keyframes faceBang {
+  0% {
+    transform: translate(-50%,-50%) scale(.05) rotate(-15deg);
+    opacity: 0;
+  }
+  65% {
+    transform: translate(-50%,-50%) scale(1.25) rotate(5deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%,-50%) scale(1) rotate(0);
+    opacity: 1;
+  }
+}
+
+@keyframes faceShake {
+  0%,100% { margin-left: 0; }
+  50% { margin-left: 5px; }
+}
+
+.eye {
+  position: absolute;
+  top: 34%;
+  width: 25%;
+  height: 14%;
+  background: #000;
+  border-radius: 50%;
+  box-shadow: 0 0 20px red;
+}
+
+.eye::after {
+  content: "";
+  position: absolute;
+  left: 35%;
+  top: 15%;
+  width: 30%;
+  height: 70%;
+  border-radius: 50%;
+  background: #e00000;
+  box-shadow: 0 0 20px red;
+}
+
+.eye.left { left: 15%; }
+.eye.right { right: 15%; }
+
+.mouth {
+  position: absolute;
+  left: 25%;
+  bottom: 15%;
+  width: 50%;
+  height: 20%;
+  background: #000;
+  border-radius: 50%;
+  border: 2px solid #690000;
+  box-shadow: 0 0 20px #800000;
+}
+
+/* 飛び出す手 */
+.hand {
+  position: absolute;
+  width: 170px;
+  height: 210px;
+  background: linear-gradient(135deg, #777, #292020 65%, #090909);
+  border: 2px solid #555;
+  border-radius: 48% 48% 35% 35%;
+  box-shadow: 0 0 30px #550000;
+  opacity: 0;
+}
+
+.hand.left {
+  left: -180px;
+  top: 50%;
+  transform: translateY(-50%) rotate(25deg) scale(.3);
+}
+
+.hand.right {
+  right: -180px;
+  top: 50%;
+  transform: translateY(-50%) rotate(-25deg) scale(.3);
+}
+
+#scare-layer.active .hand.left {
+  animation: handLeft .6s cubic-bezier(.1,.8,.2,1) forwards;
+}
+
+#scare-layer.active .hand.right {
+  animation: handRight .6s cubic-bezier(.1,.8,.2,1) forwards;
+}
+
+@keyframes handLeft {
+  0% { left: -180px; opacity: 0; transform: translateY(-50%) rotate(25deg) scale(.3); }
+  70% { left: 5%; opacity: 1; transform: translateY(-50%) rotate(10deg) scale(1.15); }
+  100% { left: 8%; opacity: 1; transform: translateY(-50%) rotate(15deg) scale(1); }
+}
+
+@keyframes handRight {
+  0% { right: -180px; opacity: 0; transform: translateY(-50%) rotate(-25deg) scale(.3); }
+  70% { right: 5%; opacity: 1; transform: translateY(-50%) rotate(-10deg) scale(1.15); }
+  100% { right: 8%; opacity: 1; transform: translateY(-50%) rotate(-15deg) scale(1); }
+}
+
+/* 指の形 */
+.finger {
+  position: absolute;
+  width: 25px;
+  height: 95px;
+  background: linear-gradient(90deg, #333, #888, #222);
+  border-radius: 20px;
+  top: -65px;
+  border: 1px solid #555;
+}
+
+.finger.one { left: 15px; transform: rotate(-20deg); }
+.finger.two { left: 48px; top: -85px; }
+.finger.three { left: 82px; top: -80px; }
+.finger.four { left: 115px; transform: rotate(20deg); }
+
+.thumb {
+  position: absolute;
+  width: 70px;
+  height: 28px;
+  left: -45px;
+  top: 35px;
+  background: #555;
+  border-radius: 30px;
+  transform: rotate(-35deg);
+  border: 1px solid #777;
+}
+
+/* 抽象的な赤い飛沫 */
+.splash {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #8b0000;
+  box-shadow: 0 0 10px #b00000;
+  opacity: 0;
+}
+
+#scare-layer.active .splash {
+  animation: splashIn .45s forwards;
+}
+
+@keyframes splashIn {
+  0% { opacity: 0; transform: scale(.1); }
+  50% { opacity: .9; transform: scale(3); }
+  100% { opacity: .55; transform: scale(1); }
+}
+
+#scare-caption {
+  position: absolute;
+  bottom: 8%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: red;
+  font-size: clamp(17px, 4vw, 28px);
+  letter-spacing: 7px;
+  text-shadow: 0 0 20px red;
+  white-space: nowrap;
+}
+
+#toast {
+  position: fixed;
+  z-index: 80;
+  bottom: 20px;
+  right: 20px;
+  padding: 13px 18px;
+  background: #200000;
+  border: 1px solid #800000;
+  opacity: 0;
+  transition: .2s;
+}
+
+#toast.show { opacity: 1; }
+
+body.shake {
+  animation: shake .35s;
+}
+
+@keyframes shake {
+  0%,100% { transform: translate(0); }
+  20% { transform: translate(-7px,4px); }
+  40% { transform: translate(7px,-4px); }
+  60% { transform: translate(-5px,-3px); }
+  80% { transform: translate(5px,3px); }
+}
+
+/* 追加ホラー演出：ノイズ・影・一瞬の異常 */
+body.glitch { animation: glitchScreen .22s steps(2,end) 2; }
+
+@keyframes glitchScreen {
+  0% { filter:none; transform:translate(0); }
+  20% { filter:contrast(1.8) hue-rotate(35deg); transform:translate(-3px,1px); }
+  40% { filter:brightness(.45); transform:translate(3px,-1px); }
+  60% { filter:contrast(2); transform:translate(-2px,0); }
+  100% { filter:none; transform:translate(0); }
+}
+
+body::after {
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:40;
+  pointer-events:none;
+  opacity:0;
+  background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(180,0,0,.08) 4px 5px);
+}
+
+body.glitch::after { opacity:1; }
+
+#edge-shadow {
+  position:fixed;
+  z-index:35;
+  pointer-events:none;
+  width:190px;
+  height:310px;
+  right:-220px;
+  top:18%;
+  opacity:0;
+  background:radial-gradient(ellipse at 50% 35%,#050505 0 22%,transparent 24%),
+    radial-gradient(ellipse at 50% 70%,#020202 0 38%,transparent 40%);
+  filter:blur(5px);
+  transform:rotate(-8deg);
+}
+
+#edge-shadow.show {
+  animation: shadowAppear 5.5s ease-in-out forwards;
+}
+
+@keyframes shadowAppear {
+  0% { right:-220px; opacity:0; }
+  18% { right:-75px; opacity:.72; }
+  55% { right:-55px; opacity:.82; }
+  100% { right:-230px; opacity:0; }
+}
+
+#anomaly-message {
+  position:fixed;
+  z-index:75;
+  left:50%;
+  top:18%;
+  transform:translateX(-50%);
+  color:#d00000;
+  font-size:clamp(15px,3vw,25px);
+  letter-spacing:5px;
+  text-shadow:0 0 16px red;
+  opacity:0;
+  pointer-events:none;
+  text-align:center;
+  white-space:normal;
+  width:min(90vw,700px);
+}
+
+#anomaly-message.show {
+  animation: anomalyText 2.8s ease forwards;
+}
+
+@keyframes anomalyText {
+  0%,100% { opacity:0; filter:blur(8px); }
+  15%,75% { opacity:1; filter:blur(0); }
+  35% { opacity:.35; transform:translateX(-50%) translateX(4px); }
+  45% { opacity:1; transform:translateX(-50%) translateX(-3px); }
+}
+
+#screen-darkness {
+  position:fixed;
+  inset:0;
+  z-index:34;
+  pointer-events:none;
+  opacity:0;
+  background:radial-gradient(ellipse at center,transparent 15%,rgba(0,0,0,.92) 100%);
+}
+
+#screen-darkness.show {
+  animation: darknessPulse 3.4s ease-in-out forwards;
+}
+
+@keyframes darknessPulse {
+  0%,100% { opacity:0; }
+  25%,70% { opacity:1; }
+}
+
+#soul-message {
+  position:fixed;
+  inset:0;
+  z-index:100;
+  display:none;
+  place-items:center;
+  background:radial-gradient(circle,rgba(210,210,210,.22),rgba(0,0,0,.96) 70%);
+  color:#eee;
+  text-align:center;
+  letter-spacing:5px;
+  font-size:clamp(18px,4vw,30px);
+  text-shadow:0 0 18px white;
+  pointer-events:none;
+}
+
+#soul-message.active {
+  display:grid;
+  animation:soulRelease 2.8s ease forwards;
+}
+
+@keyframes soulRelease {
+  0% { opacity:0; filter:blur(12px); }
+  20%,65% { opacity:1; filter:blur(0); }
+  100% { opacity:0; }
+}
+
+.ghost-task {
+  color:#a00000;
+  border:1px solid #6d0000;
+  padding:14px;
+  background:rgba(25,0,0,.75);
+  text-align:center;
+  letter-spacing:3px;
+  animation:ghostTask 2.2s ease forwards;
+  pointer-events:none;
+}
+
+@keyframes ghostTask {
+  0%,100% { opacity:0; filter:blur(5px); }
+  20%,70% { opacity:.85; filter:blur(0); }
+}
+
+@media(max-width:750px) {
+  .add-grid { grid-template-columns: 1fr 1fr; }
+  .add-grid input:first-child { grid-column: 1/-1; }
+  .hand { width: 110px; height: 150px; }
+  .finger { width: 17px; height: 65px; top: -48px; }
+  .finger.one { left: 8px; }
+  .finger.two { left: 32px; top: -60px; }
+  .finger.three { left: 56px; top: -58px; }
+  .finger.four { left: 80px; }
+}
+
+@media(max-width:500px) {
+  .container { padding: 15px; }
+  .stats { grid-template-columns: repeat(2,1fr); }
+  .task { grid-template-columns: auto 1fr; }
+  .task-actions { grid-column: 2; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<header>
+  <h1>THE LAST TODO</h1>
+  <div class="subtitle">YOUR TASKS ARE WATCHING YOU</div>
+  <div class="status" id="status">● SYSTEM ONLINE</div>
+</header>
+
+<section class="panel">
+  <div class="section-title">01 / NEW TASK</div>
+  <div class="add-grid">
+    <input id="taskInput" placeholder="やることを入力...">
+    <select id="priority">
+      <option value="high">高優先度</option>
+      <option value="medium" selected>中優先度</option>
+      <option value="low">低優先度</option>
+    </select>
+    <input id="deadline" type="date">
+    <button id="addBtn">ADD +</button>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="section-title">02 / SYSTEM STATUS</div>
+  <div class="stats">
+    <div class="stat"><div class="stat-number" id="total">0</div><div class="stat-label">TOTAL</div></div>
+    <div class="stat"><div class="stat-number" id="completed">0</div><div class="stat-label">COMPLETED</div></div>
+    <div class="stat"><div class="stat-number" id="remaining">0</div><div class="stat-label">REMAINING</div></div>
+    <div class="stat"><div class="stat-number" id="rate">0%</div><div class="stat-label">PROGRESS</div></div>
+  </div>
+  <div class="progress-track">
+    <div class="progress-fill" id="progress"></div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="section-title">03 / TASK DATABASE</div>
+  <div class="toolbar">
+    <input id="search" placeholder="タスクを検索...">
+    <select id="sort">
+      <option value="newest">新しい順</option>
+      <option value="oldest">古い順</option>
+      <option value="priority">優先度順</option>
+      <option value="deadline">期限順</option>
+    </select>
+  </div>
+  <div class="filters">
+    <button class="active" data-filter="all">すべて</button>
+    <button data-filter="active">未完了</button>
+    <button data-filter="done">完了済み</button>
+  </div>
+  <div class="task-list" id="taskList"></div>
+</section>
+
+<section class="panel">
+  <div class="section-title">04 / DATA MANAGEMENT</div>
+  <div class="toolbar">
+    <button id="exportBtn">BACKUP JSON</button>
+    <button id="importBtn">RESTORE JSON</button>
+    <button id="clearDoneBtn">完了タスクを削除</button>
+    <input id="fileInput" type="file" accept=".json" hidden>
+  </div>
+</section>
+
+<div class="footer">WARNING : DO NOT LOOK BEHIND YOU</div>
+</div>
+
+<!-- ホラー演出 -->
+<div id="scare-layer">
+  <div class="hand left">
+    <div class="finger one"></div>
+    <div class="finger two"></div>
+    <div class="finger three"></div>
+    <div class="finger four"></div>
+    <div class="thumb"></div>
+  </div>
+
+  <div class="hand right">
+    <div class="finger one"></div>
+    <div class="finger two"></div>
+    <div class="finger three"></div>
+    <div class="finger four"></div>
+    <div class="thumb"></div>
+  </div>
+
+  <div class="monster-face">
+    <div class="eye left"></div>
+    <div class="eye right"></div>
+    <div class="mouth"></div>
+  </div>
+
+  <div id="scare-caption">見 て い る</div>
+</div>
+
+<div id="toast"></div>
+<div id="edge-shadow" aria-hidden="true"></div>
+<div id="screen-darkness" aria-hidden="true"></div>
+<div id="anomaly-message" aria-live="polite"></div>
+<div id="soul-message">……もう、ここにはいない。</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let tasks = [];
+let filter = "all";
+let scareTimer;
+let toastTimer;
+let ghostReleased = false;
+let idleTimer;
+let anomalyTimer;
+let lastActivity = Date.now();
+
+const anomalyMessages = [
+  "まだ、見ている。",
+  "そのタスクは誰が書いた？",
+  "背後に気配がする。",
+  "ここから出られると思う？",
+  "記録にない名前を見つけた。"
+];
+
+const messages = [
+  "見 て い る",
+  "う し ろ に い る",
+  "こ こ に い る",
+  "な ぜ 追 加 し た",
+  "に げ ら れ な い",
+  "ま だ 終 わ ら な い"
+];
+
+const rank = { high: 0, medium: 1, low: 2 };
+
+function loadTasks() {
+  try {
+    const data = JSON.parse(
+      localStorage.getItem("lastTodoTasks") || "[]"
+    );
+
+    tasks = Array.isArray(data) ? data.filter(t =>
+      t && typeof t.text === "string" && typeof t.id === "string"
+    ) : [];
+  } catch {
+    tasks = [];
+  }
+}
+
+function saveTasks() {
+  localStorage.setItem("lastTodoTasks", JSON.stringify(tasks));
+}
+
+function notify(text) {
+  $("toast").textContent = text;
+  $("toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    $("toast").classList.remove("show");
+  }, 2200);
+}
+
+function updateStats() {
+  const total = tasks.length;
+  const completed = tasks.filter(t => t.done).length;
+  const remaining = total - completed;
+  const rate = total ? Math.round(completed / total * 100) : 0;
+
+  $("total").textContent = total;
+  $("completed").textContent = completed;
+  $("remaining").textContent = remaining;
+  $("rate").textContent = rate + "%";
+  $("progress").style.width = rate + "%";
+}
+
+function visibleTasks() {
+  let result = [...tasks];
+  const keyword = $("search").value.trim().toLowerCase();
+
+  if (keyword) {
+    result = result.filter(t => t.text.toLowerCase().includes(keyword));
+  }
+
+  if (filter === "active") result = result.filter(t => !t.done);
+  if (filter === "done") result = result.filter(t => t.done);
+
+  if ($("sort").value === "newest") {
+    result.sort((a,b) => b.createdAt - a.createdAt);
+  }
+
+  if ($("sort").value === "oldest") {
+    result.sort((a,b) => a.createdAt - b.createdAt);
+  }
+
+  if ($("sort").value === "priority") {
+    result.sort((a,b) => rank[a.priority] - rank[b.priority]);
+  }
+
+  if ($("sort").value === "deadline") {
+    result.sort((a,b) =>
+      (a.deadline || "9999").localeCompare(b.deadline || "9999")
+    );
+  }
+
+  return result;
+}
+
+function createTask(task) {
+  const li = document.createElement("div");
+  li.className = "task" + (task.done ? " completed" : "");
+
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.checked = task.done;
+  checkbox.className = "task-check";
+
+  checkbox.addEventListener("change", () => {
+    task.done = checkbox.checked;
+    saveTasks();
+    render();
+    notify(task.done ? "TASK COMPLETED" : "TASK REOPENED");
+  });
+
+  const content = document.createElement("div");
+
+  const name = document.createElement("div");
+  name.className = "task-name";
+  name.textContent = task.text;
+
+  const meta = document.createElement("div");
+  meta.className = "task-meta";
+
+  const p = document.createElement("span");
+  p.className = "priority " + task.priority;
+  p.textContent = {high:"HIGH",medium:"MEDIUM",low:"LOW"}[task.priority] || "MEDIUM";
+  meta.appendChild(p);
+
+  if (task.deadline) {
+    const date = document.createElement("span");
+    date.textContent = "期限: " + task.deadline;
+
+    if (!task.done && task.deadline < new Date().toISOString().slice(0,10)) {
+      date.style.color = "red";
+      date.textContent += " / OVERDUE";
+    }
+
+    meta.appendChild(date);
+  }
+
+  content.append(name,meta);
+
+  const actions = document.createElement("div");
+  actions.className = "task-actions";
+
+  const edit = document.createElement("button");
+  edit.className = "small-btn";
+  edit.textContent = "編集";
+
+  edit.onclick = () => {
+    const text = prompt("タスクを編集:",task.text);
+    if (text === null) return;
+    if (!text.trim()) return notify("空のタスクにはできません");
+
+    task.text = text.trim();
+    saveTasks();
+    render();
+    notify("TASK UPDATED");
+  };
+
+  const del = document.createElement("button");
+  del.className = "small-btn delete-btn";
+  del.textContent = "削除";
+
+  del.onclick = () => {
+    if (!confirm("このタスクを削除しますか？")) return;
+    tasks = tasks.filter(t => t.id !== task.id);
+    saveTasks();
+    render();
+    notify("TASK DELETED");
+  };
+
+  actions.append(edit,del);
+  li.append(checkbox,content,actions);
+
+  return li;
+}
+
+function render() {
+  const list = $("taskList");
+  list.innerHTML = "";
+
+  const visible = visibleTasks();
+
+  if (!visible.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = tasks.length
+      ? "NO MATCHING TASKS."
+      : "NO TASKS... FOR NOW.";
+    list.appendChild(empty);
+  } else {
+    visible.forEach(task => list.appendChild(createTask(task)));
+  }
+
+  updateStats();
+}
+
+function addTask() {
+  const text = $("taskInput").value.trim();
+
+  if (!text) {
+    notify("タスクを入力してください");
+    return;
+  }
+
+  if (text === "こしかわ") {
+    releaseGhost();
+    return;
+  }
+
+  tasks.push({
+    id: crypto.randomUUID
+      ? crypto.randomUUID()
+      : Date.now() + "-" + Math.random(),
+    text,
+    priority: $("priority").value,
+    deadline: $("deadline").value,
+    done: false,
+    createdAt: Date.now()
+  });
+
+  $("taskInput").value = "";
+  $("deadline").value = "";
+
+  saveTasks();
+  render();
+  notify("NEW TASK DETECTED");
+
+  showScare();
+
+  if (!ghostReleased && Math.random() < 0.28) {
+    setTimeout(() => triggerRandomAnomaly(), 900 + Math.random() * 1800);
+  }
+}
+
+/* 顔と両手が同時に飛び出す */
+function showScare() {
+  if (ghostReleased) return;
+
+  clearTimeout(scareTimer);
+
+  const layer = $("scare-layer");
+  const caption = $("scare-caption");
+
+  caption.textContent =
+    messages[Math.floor(Math.random() * messages.length)];
+
+  layer.querySelectorAll(".splash").forEach(el => el.remove());
+
+  for (let i = 0; i < 35; i++) {
+    const splash = document.createElement("div");
+    splash.className = "splash";
+
+    splash.style.left = Math.random() * 100 + "%";
+    splash.style.top = Math.random() * 100 + "%";
+    splash.style.width = (5 + Math.random() * 17) + "px";
+    splash.style.height = (5 + Math.random() * 17) + "px";
+    splash.style.animationDelay = Math.random() * .25 + "s";
+
+    layer.appendChild(splash);
+  }
+
+  layer.classList.add("active");
+  document.body.classList.remove("shake");
+  void document.body.offsetWidth;
+  document.body.classList.add("shake");
+
+  $("status").textContent = "● UNKNOWN ENTITY DETECTED";
+
+  scareTimer = setTimeout(() => {
+    layer.classList.remove("active");
+    document.body.classList.remove("shake");
+    if (!ghostReleased) $("status").textContent = "● SYSTEM ONLINE";
+  }, 2500);
+}
+
+function clearAnomalyEffects() {
+  clearTimeout(anomalyTimer);
+  clearTimeout(idleTimer);
+  document.body.classList.remove("glitch", "shake");
+  $("edge-shadow").classList.remove("show");
+  $("screen-darkness").classList.remove("show");
+  $("anomaly-message").classList.remove("show");
+}
+
+function triggerRandomAnomaly() {
+  if (ghostReleased || $("scare-layer").classList.contains("active")) return;
+
+  const eventType = Math.floor(Math.random() * 4);
+  clearAnomalyEffects();
+
+  if (eventType === 0) {
+    document.body.classList.add("glitch");
+    $("anomaly-message").textContent = "SYSTEM ERROR // 誰かが接続しています";
+    $("anomaly-message").classList.add("show");
+  } else if (eventType === 1) {
+    $("edge-shadow").classList.add("show");
+    $("anomaly-message").textContent = "……そこにいる。";
+    $("anomaly-message").classList.add("show");
+  } else if (eventType === 2) {
+    $("screen-darkness").classList.add("show");
+    $("anomaly-message").textContent = "画面から目を離さないで。";
+    $("anomaly-message").classList.add("show");
+  } else {
+    const list = $("taskList");
+    const phantom = document.createElement("div");
+    phantom.className = "ghost-task";
+    phantom.textContent = "UNKNOWN TASK : まだ終わっていない";
+    list.prepend(phantom);
+    setTimeout(() => phantom.remove(), 2300);
+  }
+
+  anomalyTimer = setTimeout(clearAnomalyEffects, 3600);
+}
+
+function resetIdleTimer() {
+  lastActivity = Date.now();
+  clearTimeout(idleTimer);
+  if (ghostReleased) return;
+
+  idleTimer = setTimeout(() => {
+    if (ghostReleased) return;
+
+    const messages = [
+      "……まだいるよ。",
+      "作業をやめたの？",
+      "後ろを見ないで。"
+    ];
+
+    $("anomaly-message").textContent =
+      messages[Math.floor(Math.random() * messages.length)];
+
+    $("anomaly-message").classList.add("show");
+    $("screen-darkness").classList.add("show");
+
+    idleTimer = setTimeout(() => {
+      $("anomaly-message").classList.remove("show");
+      $("screen-darkness").classList.remove("show");
+      resetIdleTimer();
+    }, 3600);
+  }, 38000 + Math.random() * 22000);
+}
+
+function releaseGhost() {
+  ghostReleased = true;
+  clearTimeout(scareTimer);
+  clearAnomalyEffects();
+
+  $("scare-layer").classList.remove("active");
+  $("scare-layer").querySelectorAll(".splash").forEach(el => el.remove());
+
+  $("status").textContent = "● SOUL RELEASED";
+  $("soul-message").classList.add("active");
+  $("taskInput").value = "";
+
+  notify("ENTITY RELEASED / SOUL AT REST");
+
+  setTimeout(() => {
+    $("soul-message").classList.remove("active");
+  }, 2900);
+}
+
+// 画面に触れたり操作したら放置タイマーをリセット
+["pointerdown", "keydown", "scroll", "mousemove"].forEach(eventName => {
+  window.addEventListener(eventName, resetIdleTimer, { passive: true });
+});
+
+$("addBtn").addEventListener("click", addTask);
+
+$("taskInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") addTask();
+});
+
+$("search").addEventListener("input",render);
+$("sort").addEventListener("change",render);
+
+document.querySelectorAll("[data-filter]").forEach(button => {
+  button.addEventListener("click",() => {
+    filter = button.dataset.filter;
+
+    document.querySelectorAll("[data-filter]").forEach(b => {
+      b.classList.toggle("active",b === button);
+    });
+
+    render();
+  });
+});
+
+$("exportBtn").addEventListener("click",() => {
+  const blob = new Blob(
+    [JSON.stringify(tasks,null,2)],
+    {type:"application/json"}
+  );
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "last-todo-backup.json";
+  a.click();
+  URL.revokeObjectURL(url);
+  notify("BACKUP CREATED");
+});
+
+$("importBtn").addEventListener("click",() => $("fileInput").click());
+
+$("fileInput").addEventListener("change",e => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+
+      if (!Array.isArray(data) || !data.every(t =>
+        t && typeof t.text === "string" &&
+        typeof t.done === "boolean" &&
+        typeof t.id === "string"
+      )) {
+        throw new Error("Invalid data");
+      }
+
+      if (!confirm("現在のタスクを復元データで置き換えますか？")) return;
+
+      tasks = data.map(t => ({
+        ...t,
+        priority: ["high","medium","low"].includes(t.priority)
+          ? t.priority : "medium",
+        deadline: typeof t.deadline === "string" ? t.deadline : "",
+        createdAt: Number(t.createdAt) || Date.now()
+      }));
+
+      saveTasks();
+      render();
+      notify("DATA RESTORED");
+    } catch {
+      notify("BACKUP FILE ERROR");
+    }
+
+    $("fileInput").value = "";
+  };
+
+  reader.readAsText(file);
+});
+
+$("clearDoneBtn").addEventListener("click",() => {
+  const count = tasks.filter(t => t.done).length;
+
+  if (!count) return notify("NO COMPLETED TASKS");
+  if (!confirm("完了済みタスクを削除しますか？")) return;
+
+  tasks = tasks.filter(t => !t.done);
+  saveTasks();
+  render();
+  notify("COMPLETED TASKS CLEARED");
+});
+
+loadTasks();
+render();
+resetIdleTimer();
+</script>
+
+</body>
+</html>
